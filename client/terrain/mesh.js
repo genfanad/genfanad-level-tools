@@ -3,7 +3,7 @@
 // TODO: possible performance optimization: texture atlases to reduce texture swaps
 
 class TerrainMesh {
-    constructor(metadata, params, raw, mesh, walls, roofs, wireframe, collision, music, location) {
+    constructor(metadata, params, raw, mesh, walls, roofs, wireframe, collision, music, location, water) {
         this.metadata = metadata;
         this.params = params;
         this.raw = raw;
@@ -18,6 +18,7 @@ class TerrainMesh {
         this.collision = collision;
         this.music = music;
         this.location = location;
+        this.water = water;
     }
 
     toggleRoofs() {
@@ -1132,6 +1133,8 @@ class MeshLoader {
         let loc_mat = new THREE.MeshBasicMaterial( {vertexColors: true } );
         let loc = new THREE.Mesh(loc_geo, loc_mat);
 
+        let water = this.generateWaterVisualization(mesh);
+
         let walls = new THREE.Group();
         let roofs = new THREE.Group();
         this.generateBuildings(mesh, walls, roofs);
@@ -1154,8 +1157,112 @@ class MeshLoader {
         }
 
         return {
-            terrain: new TerrainMesh(this.metadata, params, mesh, threeMesh, walls, roofs, wireframe, collision, music, loc)
+            terrain: new TerrainMesh(this.metadata, params, mesh, threeMesh, walls, roofs, wireframe, collision, music, loc, water)
         }
+    }
+
+    /**
+     * Water layer overlay: every water tile gets a translucent quad coloured
+     * by its body class (or its tint), tiles with flow get an arrow scaled by
+     * speed, still tiles (anim 0) get a dark cross.
+     */
+    generateWaterVisualization(tiles) {
+        let group = new THREE.Group();
+        let quads = new THREE.Geometry();
+        let lines = { vertices: [], colors: [] };
+        let bodyColors = {
+            sea: new THREE.Color(0.15, 0.35, 1.0),
+            lake: new THREE.Color(0.2, 0.9, 0.3),
+            river: new THREE.Color(0.2, 0.9, 0.95),
+            pool: new THREE.Color(0.7, 0.2, 0.8),
+            auto: new THREE.Color(0.6, 0.6, 0.6),
+        };
+        let arrowColor = new THREE.Color(1.0, 1.0, 1.0);
+        let stillColor = new THREE.Color(0.1, 0.1, 0.1);
+        let edgeColor = new THREE.Color(1.0, 0.3, 0.1);
+
+        let isWater = (t) => t && (t.texture1 == 'water.png' || t.texture2 == 'water.png');
+        let elevationAt = (x, y) => {
+            let t = tiles[x] && tiles[x][y];
+            return (t && t.elevation) || 0.0;
+        };
+
+        for (let x = 0; x < this.metadata.wSIZE; x++) {
+            for (let y = 0; y < this.metadata.wSIZE; y++) {
+                let tile = tiles[x][y];
+                if (!isWater(tile)) continue;
+                let w = tile.water || {};
+                let lift = 0.08;
+                let e00 = elevationAt(x, y) + lift, e10 = elevationAt(x + 1, y) + lift;
+                let e01 = elevationAt(x, y + 1) + lift, e11 = elevationAt(x + 1, y + 1) + lift;
+
+                let color = w.tint
+                    ? new THREE.Color(w.tint.r / 255, w.tint.g / 255, w.tint.b / 255)
+                    : (bodyColors[w.body] || bodyColors.auto);
+                let base = quads.vertices.length;
+                quads.vertices.push(
+                    new THREE.Vector3(x, e00, y),
+                    new THREE.Vector3(x + 1, e10, y),
+                    new THREE.Vector3(x + 1, e11, y + 1),
+                    new THREE.Vector3(x, e01, y + 1));
+                let f1 = new THREE.Face3(base, base + 2, base + 1);
+                let f2 = new THREE.Face3(base, base + 3, base + 2);
+                for (let f of [f1, f2]) {
+                    f.vertexColors[0] = color; f.vertexColors[1] = color; f.vertexColors[2] = color;
+                    quads.faces.push(f);
+                }
+
+                let cx = x + 0.5, cy = y + 0.5;
+                let ce = (e00 + e10 + e01 + e11) / 4 + 0.04;
+                let fx = Number(w.flowX) || 0, fy = Number(w.flowY) || 0, speed = Number(w.flowSpeed) || 0;
+                let len = Math.sqrt(fx * fx + fy * fy);
+                if (len > 0.001 && speed > 0) {
+                    fx /= len; fy /= len;
+                    let l = 0.18 + 0.3 * Math.min(1, speed / 3.0);
+                    let tipX = cx + fx * l, tipY = cy + fy * l;
+                    let tailX = cx - fx * l, tailY = cy - fy * l;
+                    let headL = 0.14;
+                    let push = (ax, ay, bx, by, c) => {
+                        lines.vertices.push(new THREE.Vector3(ax, ce, ay), new THREE.Vector3(bx, ce, by));
+                        lines.colors.push(c, c);
+                    };
+                    push(tailX, tailY, tipX, tipY, arrowColor);
+                    push(tipX, tipY, tipX - fx * headL - fy * headL * 0.7, tipY - fy * headL + fx * headL * 0.7, arrowColor);
+                    push(tipX, tipY, tipX - fx * headL + fy * headL * 0.7, tipY - fy * headL - fx * headL * 0.7, arrowColor);
+                }
+                if (w.anim !== undefined && Number(w.anim) <= 0.001) {
+                    lines.vertices.push(new THREE.Vector3(cx - 0.2, ce, cy - 0.2), new THREE.Vector3(cx + 0.2, ce, cy + 0.2));
+                    lines.vertices.push(new THREE.Vector3(cx - 0.2, ce, cy + 0.2), new THREE.Vector3(cx + 0.2, ce, cy - 0.2));
+                    lines.colors.push(stillColor, stillColor, stillColor, stillColor);
+                }
+                if (w.edge == 'artificial') {
+                    lines.vertices.push(new THREE.Vector3(x + 0.1, ce, y + 0.1), new THREE.Vector3(x + 0.9, ce, y + 0.1));
+                    lines.vertices.push(new THREE.Vector3(x + 0.9, ce, y + 0.1), new THREE.Vector3(x + 0.9, ce, y + 0.9));
+                    lines.vertices.push(new THREE.Vector3(x + 0.9, ce, y + 0.9), new THREE.Vector3(x + 0.1, ce, y + 0.9));
+                    lines.vertices.push(new THREE.Vector3(x + 0.1, ce, y + 0.9), new THREE.Vector3(x + 0.1, ce, y + 0.1));
+                    for (let i = 0; i < 8; i++) lines.colors.push(edgeColor);
+                }
+            }
+        }
+
+        if (quads.faces.length) {
+            let quadMesh = new THREE.Mesh(
+                new THREE.BufferGeometry().fromGeometry(quads),
+                new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.45, depthWrite: false }));
+            group.add(quadMesh);
+        }
+        if (lines.vertices.length) {
+            let positions = [], colors = [];
+            for (let v of lines.vertices) positions.push(v.x, v.y, v.z);
+            for (let c of lines.colors) colors.push(c.r, c.g, c.b);
+            let lineGeo = new THREE.BufferGeometry();
+            lineGeo.addAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            lineGeo.addAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            let lineSegments = new THREE.LineSegments(lineGeo,
+                new THREE.LineBasicMaterial({ vertexColors: true }));
+            group.add(lineSegments);
+        }
+        return group;
     }
 }
 

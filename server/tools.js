@@ -9,8 +9,10 @@ var buildings = require('./tools/buildings.js');
 var scenery = require('./tools/scenery.js');
 var batch_scenery = require('./tools/batch-scenery.js');
 var misc = require('./tools/misc.js');
+var water = require('./tools/water.js');
 
 exports.init = (app) => {
+    app.use('/water', water.init(express.Router()));
     app.use('/undo', undo.init(express.Router()));
     app.use('/editor', editor.init(express.Router()));
     app.use('/mesh', mesh.init(express.Router()));

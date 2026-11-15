@@ -103,6 +103,40 @@ const TOOL_DEFINITIONS = {
             }
         },
     },
+    // Water (server/tools/water.js): per-tile flow / body / edge / tint /
+    // animation on water tiles. Only ticked rows of the panel are written.
+    'water': {
+        'paint-tile': {
+            'tool-config': { 'tools-detail-water': true },
+            name: 'Water: Paint Tile',
+            select: 'tile',
+            on_select: (tile) => { waterPaint(tile, false); }
+        },
+        'paint-area': {
+            'tool-config': { 'tools-detail-water': true },
+            name: 'Water: Paint Area',
+            select: 'area',
+            on_select: (area) => { waterPaint(area, false); }
+        },
+        'paint-line': {
+            'tool-config': { 'tools-detail-water': true },
+            name: 'Water: Paint Line (flow follows the drag)',
+            select: 'line',
+            on_select: (line) => { waterPaint(line, false); }
+        },
+        'clear-area': {
+            'tool-config': { 'tools-detail-water': true },
+            name: 'Water: Clear Settings in Area',
+            select: 'area',
+            on_select: (area) => { waterPaint(area, true); }
+        },
+        'images-save': {
+            instant: () => { waterImages('save'); }
+        },
+        'images-load': {
+            instant: () => { waterImages('load'); }
+        },
+    },
     'camera-projection': {
         'perspective': {
             name: 'Perspective Projection',
@@ -1094,6 +1128,76 @@ const TOOL_DEFINITIONS = {
             }
         },
     },
+}
+
+/** Reads the Water panel: which properties to write and their values. */
+function waterPaintBody(selection) {
+    let v = (id) => document.getElementById(id).value;
+    let on = (id) => document.getElementById(id).checked;
+    let props = {}, clear = [];
+    if (on('water-set-flow')) {
+        if (on('water-flow-clear')) {
+            clear.push('flow');
+        } else {
+            props.flowX = Number(v('water-flow-dx'));
+            props.flowY = Number(v('water-flow-dy'));
+            props.flowSpeed = Number(v('water-flow-speed'));
+        }
+    }
+    if (on('water-set-body')) props.body = v('water-body');
+    if (on('water-set-edge')) props.edge = v('water-edge');
+    if (on('water-set-tint')) {
+        if (on('water-tint-none')) {
+            props.tint = null;
+        } else {
+            let hex = v('water-tint');
+            props.tint = {
+                r: parseInt(hex.substr(1, 2), 16),
+                g: parseInt(hex.substr(3, 2), 16),
+                b: parseInt(hex.substr(5, 2), 16),
+            };
+        }
+    }
+    if (on('water-set-anim')) props.anim = Number(v('water-anim'));
+    return {
+        selection: selection,
+        props: props,
+        clear: clear,
+        width: Number(v('water-line-width')) || 1,
+        autoDirection: selection.type === 'line' && on('water-flow-from-line') && on('water-set-flow') && !on('water-flow-clear'),
+    };
+}
+
+function waterPaint(selection, clearAll) {
+    let body = waterPaintBody(selection);
+    if (clearAll) body.clearAll = true;
+    post('api/tools/water/paint/' + WORKSPACES.opened, body, (r) => {
+        let status = document.getElementById('water-status');
+        if (status) status.innerText = (clearAll ? 'Cleared ' : 'Painted ') + r.painted + ' water tile(s)'
+            + (r.skipped ? ', skipped ' + r.skipped + ' land tile(s)' : '') + '.';
+        WORKSPACES.reload();
+    });
+}
+
+function waterSetDirection(dx, dy) {
+    document.getElementById('water-flow-dx').value = dx;
+    document.getElementById('water-flow-dy').value = dy;
+}
+
+function waterAnimChanged() {
+    document.getElementById('water-anim-value').innerText = Number(document.getElementById('water-anim').value).toFixed(2);
+}
+
+function waterImages(action) {
+    get('api/tools/water/images/' + action + '/' + WORKSPACES.opened, (r) => {
+        let status = document.getElementById('water-status');
+        if (status) {
+            status.innerText = action === 'save'
+                ? 'Wrote water_flow.png, water_tint.png, water_anim.png, water_body.png to the workspace folder.'
+                : 'Loaded: ' + ((r && r.loaded && r.loaded.length) ? r.loaded.join(', ') : 'no water images found') + '.';
+        }
+        if (action === 'load') WORKSPACES.reload();
+    });
 }
 
 function batchAction(action) {

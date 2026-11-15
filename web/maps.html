@@ -303,6 +303,24 @@
                                     <input type='button' value='Place New Seed' class="button-group inactive" onclick='TOOLS.pickTool("seed", "place", this)'>
                                 </div>
                             </div>
+                            <div title="Water">
+                                <div title="Water tiles are floor tiles with the water.png texture (Buildings tab). These tools set how that water looks and moves.">
+                                    <input type='button' value='Paint Tile' class="button-group inactive" onclick='TOOLS.pickTool("water", "paint-tile", this)'>
+                                    <input type='button' value='Paint Area' class="button-group inactive" onclick='TOOLS.pickTool("water", "paint-area", this)'>
+                                    <input type='button' value='Paint Line (flow)' class="button-group inactive" onclick='TOOLS.pickTool("water", "paint-line", this)'>
+                                </div>
+                                <div>
+                                    <input type='button' value='Clear Settings (area)' class="button-group inactive" onclick='TOOLS.pickTool("water", "clear-area", this)'>
+                                </div>
+                                <div>
+                                    Images:
+                                    <input type='button' value='Save Water Images' class="button-click" onclick='TOOLS.pickTool("water", "images-save", this)'>
+                                    <input type='button' value='Load Water Images' class="button-click" onclick='TOOLS.pickTool("water", "images-load", this)'>
+                                </div>
+                                <div style='font-size: 11px; color: #666;'>
+                                    Water tiles = floor tiles with the <b>water.png</b> texture (Buildings tab). Tick the <b>Water</b> layer (above) to see flow arrows and settings on the map.
+                                </div>
+                            </div>
                             <div title="Dungeon">
                                 <div>
                 <button onclick="DUNGEON.save()">Save Dungeons</button>
@@ -608,6 +626,64 @@
                                 <input type='button' value='Save Height' onclick='saveHeight()'>
                                 <input type='button' value='Load Height' onclick='loadHeight()'>
                             </div>
+                        </div>
+                        <div id='tools-detail-water' class='hidden'>
+                            <div>
+                                Applies to <b>water tiles</b> in the selection (land tiles are skipped). Only ticked rows are written; untick a row to leave it as it is.
+                            </div>
+                            <div>
+                                <input type='checkbox' id='water-set-flow' checked> <b>Flow</b>
+                                direction
+                                <input type='button' value='N' title='north (-z)' onclick='waterSetDirection(0, -1)'>
+                                <input type='button' value='NE' onclick='waterSetDirection(1, -1)'>
+                                <input type='button' value='E' title='east (+x)' onclick='waterSetDirection(1, 0)'>
+                                <input type='button' value='SE' onclick='waterSetDirection(1, 1)'>
+                                <input type='button' value='S' title='south (+z)' onclick='waterSetDirection(0, 1)'>
+                                <input type='button' value='SW' onclick='waterSetDirection(-1, 1)'>
+                                <input type='button' value='W' title='west (-x)' onclick='waterSetDirection(-1, 0)'>
+                                <input type='button' value='NW' onclick='waterSetDirection(-1, -1)'>
+                                dx <input id='water-flow-dx' size=3 value='1'> dz <input id='water-flow-dz-unused' type='hidden'><input id='water-flow-dy' size=3 value='0'>
+                                speed <input id='water-flow-speed' size=4 value='1.2'> units/s
+                                <label><input type='checkbox' id='water-flow-clear'> remove flow</label>
+                            </div>
+                            <div style='margin-left: 20px;'>
+                                <label><input type='checkbox' id='water-flow-from-line' checked> Paint Line sets the direction from the drag</label>
+                                &nbsp; line width <input id='water-line-width' size=2 value='5'> tiles
+                            </div>
+                            <div>
+                                <input type='checkbox' id='water-set-body'> <b>Body</b>
+                                <select id='water-body'>
+                                    <option value=''>auto (sea if it touches the map edge, river if it flows, else lake)</option>
+                                    <option value='sea'>sea (surf waves, sand, no cell pattern)</option>
+                                    <option value='lake'>lake (cell pattern, thin rim, no surf)</option>
+                                    <option value='river'>river (pattern slides with the flow, bank foam)</option>
+                                    <option value='pool'>pool (dark dungeon water, dim pattern)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <input type='checkbox' id='water-set-edge'> <b>Edge</b>
+                                <select id='water-edge'>
+                                    <option value=''>auto (artificial next to stone / brick / wood / path textures)</option>
+                                    <option value='natural'>natural (smoothed, wobbly shoreline)</option>
+                                    <option value='artificial'>artificial (exact square border, crisp lap line)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <input type='checkbox' id='water-set-tint'> <b>Colour</b>
+                                <input type='color' id='water-tint' value='#4f7a3c'>
+                                <label><input type='checkbox' id='water-tint-none'> none (use the body palette)</label>
+                            </div>
+                            <div>
+                                <input type='checkbox' id='water-set-anim'> <b>Animation</b>
+                                <input type='range' id='water-anim' min='0' max='1' step='0.05' value='1' oninput='waterAnimChanged()'>
+                                <span id='water-anim-value'>1.00</span> (0 = still water, no surf; 1 = normal)
+                            </div>
+                            <div style='font-size: 11px; color: #666;'>
+                                Images (Save/Load Water Images): water_flow.png R/G = direction (128 = none), B = speed out of 4 units/s ·
+                                water_tint.png RGB = colour, grey 128 = none · water_anim.png white = 1, black = still ·
+                                water_body.png G/B: sea (0,0,255) lake (0,255,0) river (0,255,255) pool (0,128,128); R: 255 artificial, 128 natural, 0 auto.
+                            </div>
+                            <div id='water-status'></div>
                         </div>
                         <div id='tools-detail-ground-batch' class='hidden'>
                             <div>

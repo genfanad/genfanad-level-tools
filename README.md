@@ -35,7 +35,8 @@ Different parts of the map can be toggled as layers.
 * Buildings: Walls and second floors of any buildings.
 * Buildings - Roofs: Allows you to look at interiors independently.
 * Scenery: Models added to the map.
-* NPC spawns / Item Spawns / Water: Not yet implemented.
+* Water: Overlay on every water tile showing its authored settings (body / colour as a tint, flow as arrows, still water as a cross, artificial edges as a box). See the Water tool below.
+* NPC spawns / Item Spawns: Not yet implemented.
 
 ![Layer Demonstration](guide/toggle_layers.gif?raw=true)
 
@@ -157,6 +158,22 @@ Scenery is saved to 'batch-scenery.png' and 'batch-scenery.json'. Each scenery t
 Tints are saved to 'tints.png' and can be used to recolor large parts of the map, like the dark forest.
 
 Random rotation will rotate all scenery that matches the prefix randomly, exactly as it says.
+
+### Water
+Water tiles are floor tiles with the `water.png` texture (Buildings tab). The Water tab sets how that water looks and moves; the full tutorial with screenshots is in [guide/water/WATER_GUIDE.md](guide/water/WATER_GUIDE.md).
+
+Every setting is stored on the water tile (`tile.water` in mesh.json) and only ticked rows of the panel are written:
+* **Flow**: direction + speed (units/s). Rivers get their flow from **Paint Line** (direction follows the drag, `line width` tiles across). Tiles with flow are classified as river by the content bake.
+* **Body**: auto / sea / lake / river / pool. Overrides the automatic classification (sea touches the map edge, river flows, else lake).
+* **Edge**: auto / natural / artificial. Artificial = exact square border with a crisp lap line, no sand, no surf. Auto is artificial next to stone / brick / wood / path textures.
+* **Colour**: replaces the body palette (deep water 25% darker, shallows lighter).
+* **Animation**: 0 = still water (no surf, no pattern drift, no whitecaps) ... 1 = normal.
+
+#### Paint Tile / Paint Area / Paint Line (flow) / Clear Settings (area)
+Apply the ticked rows to the water tiles in the selection (land tiles are skipped). Clear Settings removes every water setting from the selection.
+
+#### Save / Load Water Images
+Round-trips the settings through four PNGs in the workspace folder, one pixel per tile: `water_flow.png` (R/G = direction around 128, B = speed out of 4 units/s), `water_tint.png` (RGB colour, grey 128 = none), `water_anim.png` (white = 1, black = still), `water_body.png` (G/B = body: sea 0,0,255 · lake 0,255,0 · river 0,255,255 · pool 0,128,128; R = edge: 255 artificial, 128 natural, 0 auto). Transparent pixels are not water.
 
 ## Model Editor (Shift-P)
 When you choose the model placement tool, you can click '...' to enter the model editor.

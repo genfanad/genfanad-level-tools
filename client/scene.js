@@ -87,11 +87,12 @@ class Scene {
     
     setTerrain(terrain) {
         // mesh, wireframe, walls, roofs, collision, music
-        for (let i of ['layer-terrain', 'layer-grid', 'layer-walls', 'layer-roofs', 'layer-collision', 'layer-music', 'layer-location']) {
+        for (let i of ['layer-terrain', 'layer-grid', 'layer-walls', 'layer-roofs', 'layer-collision', 'layer-music', 'layer-location', 'layer-water']) {
             if (this.features[i] && this.features[i].visible) this.scene.remove(this.features[i].instance);
         }
 
         this.features['layer-terrain'] = { visible: false, instance: terrain.mesh };
+        this.features['layer-water'] = { visible: false, instance: terrain.water };
         this.features['layer-grid'] = { visible: false, instance: terrain.wireframe };
         this.features['layer-collision'] = { visible: false, instance: terrain.collision };
         this.features['layer-music'] = { visible: false, instance: terrain.music };
