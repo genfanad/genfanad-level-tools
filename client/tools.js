@@ -1159,6 +1159,7 @@ function waterPaintBody(selection) {
         }
     }
     if (on('water-set-anim')) props.anim = Number(v('water-anim'));
+    if (on('water-set-beach')) props.beach = v('water-beach') === '1';
     return {
         selection: selection,
         props: props,
@@ -1173,8 +1174,8 @@ function waterPaint(selection, clearAll) {
     if (clearAll) body.clearAll = true;
     post('api/tools/water/paint/' + WORKSPACES.opened, body, (r) => {
         let status = document.getElementById('water-status');
-        if (status) status.innerText = (clearAll ? 'Cleared ' : 'Painted ') + r.painted + ' water tile(s)'
-            + (r.skipped ? ', skipped ' + r.skipped + ' land tile(s)' : '') + '.';
+        if (status) status.innerText = (clearAll ? 'Cleared ' : 'Painted ') + r.painted + ' tile(s)'
+            + (r.skipped ? ', skipped ' + r.skipped : '') + '.';
         WORKSPACES.reload();
     });
 }

@@ -1164,7 +1164,8 @@ class MeshLoader {
     /**
      * Water layer overlay: every water tile gets a translucent quad coloured
      * by its body class (or its tint), tiles with flow get an arrow scaled by
-     * speed, still tiles (anim 0) get a dark cross.
+     * speed, still tiles (anim 0) get a dark cross, and land marked beach
+     * gets a sand quad.
      */
     generateWaterVisualization(tiles) {
         let group = new THREE.Group();
@@ -1180,6 +1181,7 @@ class MeshLoader {
         let arrowColor = new THREE.Color(1.0, 1.0, 1.0);
         let stillColor = new THREE.Color(0.1, 0.1, 0.1);
         let edgeColor = new THREE.Color(1.0, 0.3, 0.1);
+        let beachColor = new THREE.Color(1.0, 0.85, 0.35);
 
         let isWater = (t) => t && (t.texture1 == 'water.png' || t.texture2 == 'water.png');
         let elevationAt = (x, y) => {
@@ -1190,13 +1192,14 @@ class MeshLoader {
         for (let x = 0; x < this.metadata.wSIZE; x++) {
             for (let y = 0; y < this.metadata.wSIZE; y++) {
                 let tile = tiles[x][y];
-                if (!isWater(tile)) continue;
-                let w = tile.water || {};
+                let beach = !!(tile && tile.beach && !isWater(tile));
+                if (!isWater(tile) && !beach) continue;
+                let w = (!beach && tile.water) || {};
                 let lift = 0.08;
                 let e00 = elevationAt(x, y) + lift, e10 = elevationAt(x + 1, y) + lift;
                 let e01 = elevationAt(x, y + 1) + lift, e11 = elevationAt(x + 1, y + 1) + lift;
 
-                let color = w.tint
+                let color = beach ? beachColor : w.tint
                     ? new THREE.Color(w.tint.r / 255, w.tint.g / 255, w.tint.b / 255)
                     : (bodyColors[w.body] || bodyColors.auto);
                 let base = quads.vertices.length;

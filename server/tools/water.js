@@ -8,6 +8,9 @@
  *   anim                     0..1 animation intensity (0 = still, absent = 1)
  * The content compile copies these into water_info (collisions.js) and the
  * water bake / client shader read them from there.
+ * On land tiles it sets one flag, tile.beach: the flat tiles a beach's sand
+ * may cover. The shore bake gives sand only to them and to shores beside
+ * them; land without it (cliffs) stays bare.
  *
  * Image round trip (workspace folder, same size as the mesh):
  *   water_flow.png  R/G = direction (128 = 0), B = speed / 4 wu/s, A = 255 on water
@@ -15,6 +18,7 @@
  *   water_anim.png  grey = intensity (white = 1, black = still)
  *   water_body.png  G/B = body: sea (0,0,255) lake (0,255,0) river (0,255,255)
  *                   pool (0,128,128); R = edge: 0 auto, 255 artificial, 128 natural
+ *   water_beach.png on land: white = beach, black = none (water left clear)
  */
 var Jimp = require("jimp");
 var fs = require('fs-extra');
@@ -86,8 +90,10 @@ function cleanTint(t) {
 
 /**
  * body: { selection, width, props: { flowX, flowY, flowSpeed, body, edge,
- *         tint, anim }, clear: [key...], clearAll, autoDirection }
+ *         tint, anim, beach }, clear: [key...], clearAll, autoDirection }
  * Only keys present in props are written; keys listed in clear are removed.
+ * beach (true / false) is written on the land tiles of the selection, the
+ * rest on its water tiles.
  */
 function paint(workspace, body) {
     let metadata = WORKSPACE.getMetadata(workspace);
@@ -109,6 +115,13 @@ function paint(workspace, body) {
     let painted = 0, skipped = 0;
     forEachSelected(size, body.selection, body.width, (x, y) => {
         let tile = mesh[x] && mesh[x][y];
+        if (tile && !isWater(tile)) {
+            if (body.clearAll || props.beach === false || clear.includes('beach')) {
+                if (tile.beach) { delete tile.beach; painted++; } else skipped++;
+            } else if (props.beach) { tile.beach = true; painted++; }
+            else skipped++;
+            return;
+        }
         if (!isWater(tile)) { skipped++; return; }
         if (body.clearAll) {
             if (tile.water) { delete tile.water; painted++; }
@@ -193,6 +206,11 @@ function saveImages(workspace) {
         let gb = BODY_COLOR[w.body] || [0, 0];
         return Jimp.rgbaToInt(EDGE_RED[w.edge] || 0, gb[0], gb[1], 255);
     });
+    writeImage(workspace, 'water_beach', mesh, size, (tile) => {
+        if (!tile || isWater(tile)) return EMPTY;
+        let v = tile.beach ? 255 : 0;
+        return Jimp.rgbaToInt(v, v, v, 255);
+    });
     return true;
 }
 
@@ -262,6 +280,11 @@ async function loadImages(workspace) {
         else if (c.r > 64) w.edge = 'natural';
         else delete w.edge;
     })) loaded.push('water_body');
+    if (await readImage(workspace, 'water_beach', size, (x, y, c) => {
+        let tile = mesh[x][y];
+        if (!tile || isWater(tile) || c.a === 0) return;
+        if (c.r > 127) tile.beach = true; else delete tile.beach;
+    })) loaded.push('water_beach');
 
     for (let x = 0; x < size; x++) {
         for (let y = 0; y < size; y++) {

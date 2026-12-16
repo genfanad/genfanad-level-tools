@@ -10,7 +10,7 @@ Water is terrain. A tile is water when its ground texture is `water.png`; there 
 
 | Body | How a patch gets it | Look |
 | --- | --- | --- |
-| sea | touches the segment border and has no flow | flat saturated blue, no cell pattern, turquoise shallow ring, sand, marching surf waves on natural shores |
+| sea | touches the segment border and has no flow | flat saturated blue, no cell pattern, turquoise shallow ring and sand beside land marked Beach, marching surf waves on natural shores |
 | lake | enclosed, no flow | cell pattern, one thin breathing rim line, no surf, no sand |
 | river | the tile has a flow vector | cell pattern slides along the flow, thin bank foam, rock wakes, no surf |
 | pool | never automatic, only by override (dungeons) | dark palette, dimmed pattern, thin rim |
@@ -45,7 +45,7 @@ Three ways to kill the wave:
 
 | Want | Body | Edge | Colour | Animation |
 | --- | --- | --- | --- | --- |
-| Normal coast with surf and sand | auto (sea) | auto | none | 1 |
+| Normal coast with surf and sand (mark its flat land Beach) | auto (sea) | auto | none | 1 |
 | Calm bay, no surf, still blue | lake | auto | none | 1 |
 | Harbour basin against stone | auto | artificial (or stone textures on the quay) | none | 1 |
 | Swamp / stagnant pool | lake | auto | dark green-brown | 0 |
@@ -95,7 +95,7 @@ A river is water with a flow vector on its tiles. Paint the flow with the Water 
 
 The two styles join without a step: the line width eases across the transition over about 2.5 tiles.
 
-**Cliffs get no sand.** A shore is a beach only when the first land tile is less than 0.9 units above the water and the land rises less than 1.6 units within two tiles. Steeper shores get deep water straight to the face. To get a beach, ramp the ground down to within half a unit of the water over several tiles (the showcase beach drops 0.6 units over 8 tiles).
+**Cliffs get no sand.** Sand goes only on land marked Beach in the Water tool (section 6, step 9), and a shore takes sand and its turquoise shallows only beside marked land; the sand stops at the edge of the marked tiles. Everything else, cliffs included, keeps deep water to the face however low it lies, so nothing is a beach until it is marked. Mark the flat land of a beach and ramp it down to within half a unit of the water so the waves wash over it (the showcase beach drops 0.6 units over 8 tiles).
 
 **Water height.** Water tiles are terrain, so the surface is their elevation. Set them 0.3 to 0.6 units below the bank; keep one body level.
 
@@ -139,14 +139,15 @@ Build an upper pond whose water runs to the cliff edge, a one-tile cliff face, a
 1. **Open the segment.** `start-windows.bat` in genfanad-level-tools or the dev launcher's leveledit. Maps panel: layer, X, Y, Load.
 2. **Paint the water tiles.** Buildings tab, Floor Area, Floor = `water.png`, Tile Shape = Full. Erase the floor to remove water.
 3. **Set the water height** with the elevation tools or the heightmap round trip: 0.3 to 0.6 below the bank; ramp for a beach, drop for a cliff.
-4. **Turn on the Water layer.** Grey = automatic body, blue / green / cyan / purple = sea / lake / river / pool override, or your colour. Arrows = flow, cross = still, orange box = artificial edge.
+4. **Turn on the Water layer.** Grey = automatic body, blue / green / cyan / purple = sea / lake / river / pool override, or your colour. Arrows = flow, cross = still, orange box = artificial edge, sand-yellow land = marked beach.
 5. **Open the Water tab**: Paint Tile, Paint Area, Paint Line (flow), Clear Settings (area). Picking one shows the Water panel.
-6. **Tick only the rows you want to change.** Ticked rows are written to every water tile in the selection; land tiles are skipped.
+6. **Tick only the rows you want to change.** Ticked rows are written to every water tile in the selection; land tiles are skipped, except by Beach.
 7. **Rivers**: tick Flow, set the speed, Paint Line along each straight stretch.
 8. **Still, coloured, dungeon-looking or square-edged water**: Paint Area with Body / Edge / Colour / Animation ticked.
-9. **Undo** (Ctrl-Z) reverts the last paint. Clear Settings removes every water setting; the water tiles stay.
-10. **Images (optional)**: Save Water Images writes `water_flow.png`, `water_tint.png` (RGB, grey 128 = none), `water_anim.png` (white 1, black still), `water_body.png` (G/B: sea 0,0,255 · lake 0,255,0 · river 0,255,255 · pool 0,128,128; R: 255 artificial, 128 natural, 0 auto); edit at tile resolution and Load Water Images.
-11. **Compile and look at it in the game** (section 7). The overlay shows what you authored; the smoothed shoreline, surf and palettes exist only after the bake.
+9. **Beaches**: tick Beach and Paint Area over the flat land of the beach. Sand goes only on land marked beach, and a shore gets surf and sand only beside it; unmarked land (cliffs, rocks, grass) stays bare however low it lies. Nothing is a beach until it is marked. "Unmark" removes it.
+10. **Undo** (Ctrl-Z) reverts the last paint. Clear Settings removes every water setting and the beach mark; the water tiles stay.
+11. **Images (optional)**: Save Water Images writes `water_flow.png`, `water_tint.png` (RGB, grey 128 = none), `water_anim.png` (white 1, black still), `water_body.png` (G/B: sea 0,0,255 · lake 0,255,0 · river 0,255,255 · pool 0,128,128; R: 255 artificial, 128 natural, 0 auto), `water_beach.png` (land: white beach, black none); edit at tile resolution and Load Water Images.
+12. **Compile and look at it in the game** (section 7). The overlay shows what you authored; the smoothed shoreline, surf and palettes exist only after the bake.
 
 ![Floor list](editor_floor_water.png) ![Layers](editor_layers.png) ![Water tab](editor_water_tab.png)
 

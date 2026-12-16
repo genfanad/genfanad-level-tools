@@ -678,10 +678,19 @@
                                 <input type='range' id='water-anim' min='0' max='1' step='0.05' value='1' oninput='waterAnimChanged()'>
                                 <span id='water-anim-value'>1.00</span> (0 = still water, no surf; 1 = normal)
                             </div>
+                            <div>
+                                <input type='checkbox' id='water-set-beach'> <b>Beach</b>
+                                <select id='water-beach'>
+                                    <option value='1'>mark the land tiles as beach (sand covers them)</option>
+                                    <option value='0'>unmark (no sand; cliffs, rocks, grass)</option>
+                                </select>
+                                (on the flat land of a beach; sand goes only on marked tiles)
+                            </div>
                             <div style='font-size: 11px; color: #666;'>
                                 Images (Save/Load Water Images): water_flow.png R/G = direction (128 = none), B = speed out of 4 units/s ·
                                 water_tint.png RGB = colour, grey 128 = none · water_anim.png white = 1, black = still ·
-                                water_body.png G/B: sea (0,0,255) lake (0,255,0) river (0,255,255) pool (0,128,128); R: 255 artificial, 128 natural, 0 auto.
+                                water_body.png G/B: sea (0,0,255) lake (0,255,0) river (0,255,255) pool (0,128,128); R: 255 artificial, 128 natural, 0 auto ·
+                                water_beach.png on land: white = beach, black = none.
                             </div>
                             <div id='water-status'></div>
                         </div>
