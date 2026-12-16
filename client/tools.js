@@ -274,7 +274,7 @@ const TOOL_DEFINITIONS = {
             'tool-config': {
                 'tools-copy-choices': true,
             },
-            name: 'Paste Rotated',
+            name: 'Paste Rotated Right',
             select: 'fixed-area',
             init: () => {
                 get('api/tools/editor/selection/' + WORKSPACES.opened, (data) => {
@@ -294,6 +294,36 @@ const TOOL_DEFINITIONS = {
                 post('api/tools/editor/paste-rotated/' + WORKSPACES.opened,{
                     selection: tile,
                     layers: layers,
+                }, () => {
+                    WORKSPACES.reload();
+                });
+            }
+        },
+        'paste-rotated-left': {
+            'tool-config': {
+                'tools-copy-choices': true,
+            },
+            name: 'Paste Rotated Left',
+            select: 'fixed-area',
+            init: () => {
+                get('api/tools/editor/selection/' + WORKSPACES.opened, (data) => {
+                    if (!data) {
+                        TOOLS.pickTool('default','move');
+                        return;
+                    }
+                    SELECTION.cursor.setDimensions(data.h, data.w);
+                });
+            },
+            on_select: (tile) => {
+                let layers = {};
+                for (let type of ['color', 'height', 'buildings', 'scenery']) {
+                    if (document.getElementById('tools-copy-' + type).checked)
+                        layers[type] = true;
+                }
+                post('api/tools/editor/paste-rotated/' + WORKSPACES.opened,{
+                    selection: tile,
+                    layers: layers,
+                    counterclockwise: true,
                 }, () => {
                     WORKSPACES.reload();
                 });

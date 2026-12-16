@@ -52,6 +52,8 @@ Most commands are reversible using the Undo and Redo functionity.
 ### Cut/Cut/Paste (Ctrl-C, Ctrl-X, Ctrl-V)
 You can cut/copy/paste areas of the map.
 
+"Paste (L)" and "Paste (R)" paste the area rotated 90 degrees to the left (counterclockwise) or right (clockwise), as seen from the overhead camera.
+
 ![Cut/Paste demonstration](guide/cut_paste.gif?raw=true)
 
 ### Copy/Paste to Clipboard (Shift-Ctrl-C, Shift-Ctrl-V)

@@ -72,6 +72,7 @@ function copy(workspace, params, remove_existing = false) {
             if (params.layers['buildings']) {
                 contents.texture1 = tile.texture1;
                 contents.texture2 = tile.texture2;
+                contents.orientation = tile.orientation;
                 contents.buildings = tile.buildings;
 
                 if (remove_existing) {
@@ -110,8 +111,36 @@ function copy(workspace, params, remove_existing = false) {
     WORKSPACE.writeSelection(workspace, selection);
 }
 
+const CORNERS_CLOCKWISE = ['tl', 'tr', 'br', 'bl'];
+
+function rotateRoof(roof, counterclockwise) {
+    let corner = CORNERS_CLOCKWISE.indexOf(roof.position);
+    if (corner < 0) return roof;
+    let position = CORNERS_CLOCKWISE[(corner + (counterclockwise ? 3 : 1)) % 4];
+    return Object.assign({}, roof, { position: position });
+}
+
+// Works on anything with texture1/texture2/orientation: ground tiles and upper floors.
+// diaga splits a tile into bl (texture1) and tr (texture2), diagb into tl and br.
+function rotateFloor(floor, counterclockwise) {
+    let diaga = floor.orientation == 'diaga';
+    let swap = diaga == counterclockwise;
+    return {
+        texture1: swap ? floor.texture2 : floor.texture1,
+        texture2: swap ? floor.texture1 : floor.texture2,
+        orientation: diaga ? 'diagb' : 'diaga',
+    };
+}
+
+function setGround(tile, floor) {
+    for (let key of ['texture1', 'texture2', 'orientation']) {
+        if (floor[key]) tile[key] = floor[key]; else delete tile[key];
+    }
+}
+
 // Rotates the selection by transposing width and height
 function paste_rotated(workspace, params) {
+    let counterclockwise = !!params.counterclockwise;
     let selection = WORKSPACE.getSelection(workspace);
     if (!selection) return;
 
@@ -131,12 +160,17 @@ function paste_rotated(workspace, params) {
     let minx = params.selection.x;
     let miny = params.selection.y;
     
+    let target = (x, y) => counterclockwise
+        ? [x + minx, selection.w - y - 1 + miny]
+        : [selection.h - x - 1 + minx, y + miny];
+
     // Iterate, note the transposed parameters
     for (let x = 0; x < selection.h; x++) {
         for (let y = 0; y < selection.w; y++) {
 
             let sel = selection.mesh[y][x];
-            let tile = mesh[selection.h - x + minx - 1][y + miny];
+            let [tx, ty] = target(x, y);
+            let tile = mesh[tx][ty];
 
             if (params.layers['color'] && sel.color) {
                 tile.color = sel.color;
@@ -146,25 +180,21 @@ function paste_rotated(workspace, params) {
             }
             
             if (params.layers['buildings']) {
-                if (sel.texture1) tile.texture1 = sel.texture1; else delete tile.texture1;
-                if (sel.texture2) tile.texture2 = sel.texture2; else delete tile.texture2;
-                //if (sel.buildings) tile.buildings = sel.buildings; else delete tile.buildings;
+                setGround(tile, rotateFloor(sel, counterclockwise));
                 delete tile.buildings;
             }
             
             if (params.layers['scenery']) {
-                let key = KEY(selection.h - x + minx - 1,y + miny);
+                let key = KEY(tx, ty);
                 if (objects[key]) {
                     delete objects[key];
                 }
                 if (sel.object) {
                     let no = sel.object;
-                    no.x = selection.h - x + minx - 1;
-                    no.y = y + miny;
+                    no.x = tx;
+                    no.y = ty;
 
-                    let new_rotation = undefined;
-                    if (sel.object.rotation) new_rotation = Number(sel.object.rotation) - 90;
-                    else new_rotation = 270;
+                    let new_rotation = (Number(sel.object.rotation || 0) + (counterclockwise ? 90 : 270)) % 360;
 
                     if (new_rotation) no.rotation = new_rotation;
                     else delete no.rotation;
@@ -184,7 +214,7 @@ function paste_rotated(workspace, params) {
             for (let y = 0; y < selection.w; y++) {
                 let sel = selection.mesh[y][x];
 
-                let tx = selection.h - x + minx - 1, ty = y + miny;
+                let [tx, ty] = target(x, y);
 
                 if (!sel.buildings) continue;
 
@@ -201,16 +231,26 @@ function paste_rotated(workspace, params) {
                     }
                 }
 
-                for (let level = 0; level < 3; level++) {
+                for (let level = 0; level < 4; level++) {
                     let l = sel.buildings['level' + level];
                     if (!l) continue;
 
-                    if (l.roof) add_tile_building(tx, ty, level, 'roof', l.roof);
-                    if (l.floor) add_tile_building(tx, ty, level, 'floor', l.floor);
+                    if (l.roof) add_tile_building(tx, ty, level, 'roof', rotateRoof(l.roof, counterclockwise));
+                    if (l.floor) add_tile_building(tx, ty, level, 'floor', rotateFloor(l.floor, counterclockwise));
 
                     if (l.walls) {
                         for (let w of l.walls) {
-                            if (w.position == 'plusx') {
+                            if (counterclockwise) {
+                                if (w.position == 'plusx') {
+                                    add_tile_building(tx, ty, level, 'walls', { position: 'plusy', type: w.type, invert: !w.invert });
+                                } else if (w.position == 'plusy') {
+                                    add_tile_building(tx, ty + 1, level, 'walls', { position: 'plusx', type: w.type, invert: w.invert });
+                                } else if (w.position == 'diaga') {
+                                    add_tile_building(tx, ty, level, 'walls', { position: 'diagb', type: w.type, invert: !w.invert });
+                                } else if (w.position == 'diagb') {
+                                    add_tile_building(tx, ty, level, 'walls', { position: 'diaga', type: w.type, invert: w.invert });
+                                }
+                            } else if (w.position == 'plusx') {
                                 add_tile_building(tx + 1, ty, level, 'walls', { position: 'plusy', type: w.type, invert: w.invert });
                             } else if (w.position == 'plusy') {
                                 add_tile_building(tx, ty, level, 'walls', { position: 'plusx', type: w.type, invert: !w.invert });
@@ -261,8 +301,7 @@ function paste(workspace, params) {
                 tile.elevation = sel.elevation;
             }
             if (params.layers['buildings']) {
-                if (sel.texture1) tile.texture1 = sel.texture1; else delete tile.texture1;
-                if (sel.texture2) tile.texture2 = sel.texture2; else delete tile.texture2;
+                setGround(tile, sel);
                 if (sel.buildings) tile.buildings = sel.buildings; else delete tile.buildings;
             }
             if (params.layers['scenery']) {
