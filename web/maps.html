@@ -729,6 +729,10 @@
                                 <input id='tools-detail-scenery-tint-enabled' type='checkbox' onchange='SCENERY_EDITOR.tintChange()' />
                                 <input id='tools-detail-scenery-tint-color' type='color' value='#ffffff' onchange='SCENERY_EDITOR.tintChange()'/>
                             </div>
+                            <div title='Floats: rises, falls and tilts with the waves on its tile (boats, crates in the water).'>On water:
+                                <input id='tools-detail-scenery-on-water' type='checkbox' />
+                                sinks <input id='tools-detail-scenery-on-water-depth' size=3 value='0' title='How much deeper it sits while floating, in tiles: 0 for a boat (modelled at its waterline), about 0.35 for a crate.' />
+                            </div>
                         </div>
                         <div id='tools-detail-scenery-unique' class='hidden'>
                             <div>Scale: 
@@ -759,6 +763,7 @@
                                 <input type='button' style='color: red' value='Replace Model' onclick='SCENERY_EDITOR.modelSaveObject()'/>
                                 <input type='button' style='color: red' value='Save Rotation' onclick='SCENERY_EDITOR.modelSaveRotation()'/>
                                 <input type='button' style='color: red' value='Save Tint' onclick='SCENERY_EDITOR.modelSaveTint()'/>
+                                <input type='button' style='color: red' value='Save On Water' onclick='SCENERY_EDITOR.modelSaveOnWater()'/>
                             </div>
                             <div>
                                 <input type='button' style='color: red' value='Delete' onclick='SCENERY_EDITOR.deleteModel()'/>

@@ -123,6 +123,15 @@ class SceneryEditor {
         } else {
             document.getElementById('tools-detail-scenery-tint-enabled').checked = false;
         }
+        document.getElementById('tools-detail-scenery-on-water').checked = !!definition.on_water;
+        document.getElementById('tools-detail-scenery-on-water-depth').value =
+            typeof definition.on_water === 'number' ? definition.on_water : 0;
+    }
+
+    // on_water: true floats as placed; a number is how much deeper it sits.
+    onWaterValue() {
+        const depth = Number(document.getElementById('tools-detail-scenery-on-water-depth').value) || 0;
+        return depth > 0 ? depth : true;
     }
 
     selectUniqueScenery(id, cursor) {
@@ -242,6 +251,9 @@ class SceneryEditor {
         if (document.getElementById('tools-detail-scenery-tint-enabled').checked) {
             object.tint = argbToColor(document.getElementById('tools-detail-scenery-tint-color').value);
         }
+        if (document.getElementById('tools-detail-scenery-on-water').checked) {
+            object.on_water = this.onWaterValue();
+        }
 
         if (object.object == 'delete') {
             post('api/tools/scenery/instance/delete/' + WORKSPACES.opened, object, () => {
@@ -303,6 +315,19 @@ class SceneryEditor {
 
             post('api/tools/scenery/instance/modify/' + WORKSPACES.opened, request, () => {
                 this.editObjectTint(request);
+            });
+        }
+    }
+
+    modelSaveOnWater() {
+        if (this.selected_type === 'scenery') {
+            const id = document.getElementById('tools-detail-scenery-id').innerText;
+            const onWater = document.getElementById('tools-detail-scenery-on-water').checked ? this.onWaterValue() : false;
+            post('api/tools/scenery/instance/modify/' + WORKSPACES.opened, { id, on_water: onWater }, () => {
+                if (this.scenery[id]) {
+                    if (onWater) this.scenery[id].instance.on_water = onWater;
+                    else delete this.scenery[id].instance.on_water;
+                }
             });
         }
     }

@@ -75,6 +75,7 @@ function placeModel(workspace, body) {
     }
     if (body.rotation) object.rotation = Number(body.rotation);
     if (body.tint) object.tint = body.tint;
+    if (body.on_water) object.on_water = onWaterValue(body.on_water);
 
     let key = gx + "," + gy;
     objects[key] = object;
@@ -82,6 +83,13 @@ function placeModel(workspace, body) {
     WORKSPACE.writeObjects(workspace, objects);
 
     return true;
+}
+
+// Floating scenery: true floats as placed; a positive number is how much
+// deeper, in tiles, it sits while floating.
+function onWaterValue(v) {
+    const depth = Number(v);
+    return typeof v === 'number' && depth > 0 ? depth : true;
 }
 
 function modifyModel(workspace, body) {
@@ -121,6 +129,10 @@ function modifyModel(workspace, body) {
     }
     if (body.remove_tint) {
         delete objects[id].tint;
+    }
+    if (body.hasOwnProperty('on_water')) {
+        if (body.on_water) objects[id].on_water = onWaterValue(body.on_water);
+        else delete objects[id].on_water;
     }
 
     WORKSPACE.writeObjects(workspace, objects);
